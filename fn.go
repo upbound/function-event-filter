@@ -2,6 +2,10 @@ package main
 
 import (
 	"context"
+	"fmt"
+
+	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/runtime"
 
 	"github.com/crossplane/function-sdk-go/errors"
 	"github.com/crossplane/function-sdk-go/logging"
@@ -44,6 +48,35 @@ func (f *Function) RunFunction(_ context.Context, req *fnv1.RunFunctionRequest) 
 		response.Fatal(rsp, errors.Wrapf(err, "cannot get Function input from %T", req))
 		return rsp, nil
 	}
+
+	rr, err := request.GetRequiredResources(req)
+	if err != nil {
+		response.Fatal(rsp, errors.Wrapf(err, "cannot get Function extra resources from %T", req))
+		return rsp, err
+	}
+
+	// TODO(tnthornton) reference const from c/c instead. Currently too many
+	// conflicting dependencies are pulled in when updating c/c in this repo.
+	rs, ok := rr["ops.crossplane.io/watched-resource"]
+	if !ok {
+		f.log.Debug("no resource to process")
+		response.ConditionTrue(rsp, "FunctionSuccess", "Success").TargetCompositeAndClaim()
+		return rsp, nil
+	}
+
+	if len(rs) != 1 {
+		response.Fatal(rsp, errors.New("too many resources sent to the function. expected 1"))
+		return rsp, nil
+	}
+
+	var e corev1.Event
+	if err := runtime.DefaultUnstructuredConverter.FromUnstructured(rs[0].Resource.UnstructuredContent(), &e); err != nil {
+		response.Fatal(rsp, errors.Wrap(err, "cannot unmarshal event"))
+		return rsp, nil
+	}
+
+	fmt.Println("receieved resource:")
+	fmt.Printf("%+v\n", e)
 
 	// TODO: Add your Function logic here!
 	response.Normalf(rsp, "I was run with input %q!", in.Example)
