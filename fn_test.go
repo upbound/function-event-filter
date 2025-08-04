@@ -1,47 +1,176 @@
 package main
 
 import (
-	"context"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
-	"github.com/google/go-cmp/cmp/cmpopts"
-	"google.golang.org/protobuf/testing/protocmp"
+	corev1 "k8s.io/api/core/v1"
 
-	"github.com/crossplane/function-sdk-go/logging"
-	fnv1 "github.com/crossplane/function-sdk-go/proto/v1"
+	"github.com/crossplane/function-template-go/input/v1alpha1"
 )
 
-func TestRunFunction(t *testing.T) {
+func TestShouldFilter(t *testing.T) {
 
 	type args struct {
-		ctx context.Context
-		req *fnv1.RunFunctionRequest
+		in *v1alpha1.Input
+		e  corev1.Event
 	}
 	type want struct {
-		rsp *fnv1.RunFunctionResponse
-		err error
+		filter bool
 	}
 
 	cases := map[string]struct {
-		reason string
-		args   args
-		want   want
+		args args
+		want want
 	}{
-		// TODO(tnthornton) add tests
+		"MatchesTypeOnly": {
+			args: args{
+				in: &v1alpha1.Input{
+					Type: "Warning",
+				},
+				e: corev1.Event{
+					Type: "Warning",
+				},
+			},
+			want: want{
+				filter: true,
+			},
+		},
+		"MatchesNameOnly": {
+			args: args{
+				in: &v1alpha1.Input{
+					InvolvedObject: corev1.ObjectReference{
+						Name: "oom-killed",
+					},
+				},
+				e: corev1.Event{
+					Type: "Warning",
+					InvolvedObject: corev1.ObjectReference{
+						Name: "oom-killed",
+					},
+				},
+			},
+			want: want{
+				filter: true,
+			},
+		},
+		"MatchesNameAndNamespaceOnly": {
+			args: args{
+				in: &v1alpha1.Input{
+					InvolvedObject: corev1.ObjectReference{
+						Name:      "oom-killed",
+						Namespace: "default",
+					},
+				},
+				e: corev1.Event{
+					Type: "Warning",
+					InvolvedObject: corev1.ObjectReference{
+						Name:      "oom-killed",
+						Namespace: "default",
+					},
+				},
+			},
+			want: want{
+				filter: true,
+			},
+		},
+		"DoesntMatchNamespace": {
+			args: args{
+				in: &v1alpha1.Input{
+					InvolvedObject: corev1.ObjectReference{
+						Name:      "oom-killed",
+						Namespace: "default",
+					},
+				},
+				e: corev1.Event{
+					Type: "Warning",
+					InvolvedObject: corev1.ObjectReference{
+						Name:      "oom-killed",
+						Namespace: "crossplane-system",
+					},
+				},
+			},
+			want: want{
+				filter: false,
+			},
+		},
+		"DoesntMatchType": {
+			args: args{
+				in: &v1alpha1.Input{
+					Type: "Normal",
+					InvolvedObject: corev1.ObjectReference{
+						Name:      "oom-killed",
+						Namespace: "default",
+					},
+				},
+				e: corev1.Event{
+					Type: "Warning",
+					InvolvedObject: corev1.ObjectReference{
+						Name:      "oom-killed",
+						Namespace: "default",
+					},
+				},
+			},
+			want: want{
+				filter: false,
+			},
+		},
+		"DoesntMatchKind": {
+			args: args{
+				in: &v1alpha1.Input{
+					Type: "Normal",
+					InvolvedObject: corev1.ObjectReference{
+						Kind:      "Pod",
+						Name:      "oom-killed",
+						Namespace: "default",
+					},
+				},
+				e: corev1.Event{
+					Type: "Normal",
+					InvolvedObject: corev1.ObjectReference{
+						Kind:      "Deployment",
+						Name:      "oom-killed",
+						Namespace: "default",
+					},
+				},
+			},
+			want: want{
+				filter: false,
+			},
+		},
+		"MatchFull": {
+			args: args{
+				in: &v1alpha1.Input{
+					Type: "Normal",
+					InvolvedObject: corev1.ObjectReference{
+						Kind:       "Pod",
+						Name:       "oom-killed",
+						Namespace:  "default",
+						APIVersion: "v1",
+					},
+				},
+				e: corev1.Event{
+					Type: "Normal",
+					InvolvedObject: corev1.ObjectReference{
+						Kind:       "Pod",
+						Name:       "oom-killed",
+						Namespace:  "default",
+						APIVersion: "v1",
+					},
+				},
+			},
+			want: want{
+				filter: true,
+			},
+		},
 	}
 
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			f := &Function{log: logging.NewNopLogger()}
-			rsp, err := f.RunFunction(tc.args.ctx, tc.args.req)
+			got := shouldFilter(tc.args.in, tc.args.e)
 
-			if diff := cmp.Diff(tc.want.rsp, rsp, protocmp.Transform()); diff != "" {
-				t.Errorf("%s\nf.RunFunction(...): -want rsp, +got rsp:\n%s", tc.reason, diff)
-			}
-
-			if diff := cmp.Diff(tc.want.err, err, cmpopts.EquateErrors()); diff != "" {
-				t.Errorf("%s\nf.RunFunction(...): -want err, +got err:\n%s", tc.reason, diff)
+			if diff := cmp.Diff(tc.want.filter, got); diff != "" {
+				t.Errorf("\nShouldFilter(...): -want rsp, +got rsp:\n%s", diff)
 			}
 		})
 	}

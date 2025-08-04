@@ -2,17 +2,20 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 
+	"google.golang.org/protobuf/types/known/structpb"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/apimachinery/pkg/types"
 
 	"github.com/crossplane/function-sdk-go/errors"
 	"github.com/crossplane/function-sdk-go/logging"
 	fnv1 "github.com/crossplane/function-sdk-go/proto/v1"
 	"github.com/crossplane/function-sdk-go/request"
 	"github.com/crossplane/function-sdk-go/response"
-	"github.com/crossplane/function-template-go/input/v1beta1"
+	"github.com/crossplane/function-template-go/input/v1alpha1"
 )
 
 // Function returns whatever response you ask it to.
@@ -28,7 +31,7 @@ func (f *Function) RunFunction(_ context.Context, req *fnv1.RunFunctionRequest) 
 
 	rsp := response.To(req, response.DefaultTTL)
 
-	in := &v1beta1.Input{}
+	in := &v1alpha1.Input{}
 	if err := request.GetInput(req, in); err != nil {
 		// You can set a custom status condition on the claim. This allows you to
 		// communicate with the user. See the link below for status condition
@@ -78,16 +81,55 @@ func (f *Function) RunFunction(_ context.Context, req *fnv1.RunFunctionRequest) 
 	fmt.Println("receieved resource:")
 	fmt.Printf("%+v\n", e)
 
-	// TODO: Add your Function logic here!
-	response.Normalf(rsp, "I was run with input %q!", in.Example)
-	f.log.Info("I was run!", "input", in.Example)
+	if shouldFilter(in, e) {
+		fctx := req.GetContext()
+		if len(fctx.AsMap()) == 0 {
+			// init map
+			fctx.Fields = make(map[string]*structpb.Value)
+		}
+		fctx.Fields["ops.upbound.io/ignored-resource"] = structpb.NewBoolValue(true)
+		rsp.Context = fctx
 
+		response.ConditionTrue(rsp, "FunctionSuccess", "Success").TargetCompositeAndClaim()
+		response.Normal(rsp, fmt.Sprintf("not interested in the given event %s, skipping", types.NamespacedName{Name: e.GetName(), Namespace: e.GetNamespace()}))
+		return rsp, nil
+	}
 	// You can set a custom status condition on the claim. This allows you to
 	// communicate with the user. See the link below for status condition
 	// guidance.
 	// https://github.com/kubernetes/community/blob/master/contributors/devel/sig-architecture/api-conventions.md#typical-status-properties
-	response.ConditionTrue(rsp, "FunctionSuccess", "Success").
-		TargetCompositeAndClaim()
-
+	response.ConditionTrue(rsp, "FunctionSuccess", "Success").TargetCompositeAndClaim()
+	response.Normal(rsp, "passing along given event")
 	return rsp, nil
+}
+
+func shouldFilter(in *v1alpha1.Input, e corev1.Event) bool {
+	ib, err := json.Marshal(in.InvolvedObject)
+	if err != nil {
+		return false
+	}
+	var im map[string]any
+	if err := json.Unmarshal(ib, &im); err != nil {
+		return false
+	}
+
+	eb, err := json.Marshal(e.InvolvedObject)
+	if err != nil {
+		return false
+	}
+	var em map[string]any
+	if err := json.Unmarshal(eb, &em); err != nil {
+		return false
+	}
+
+	for k, v := range im {
+		if em[k] != v {
+			return false
+		}
+	}
+
+	if in.Type != "" && in.Type != e.Type {
+		return false
+	}
+	return true
 }
