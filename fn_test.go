@@ -163,6 +163,30 @@ func TestShouldFilter(t *testing.T) {
 				filter: true,
 			},
 		},
+		"MatchEmptyNamespace": {
+			args: args{
+				in: &v1alpha1.Input{
+					Type: "Normal",
+					InvolvedObject: corev1.ObjectReference{
+						Kind:       "Pod",
+						Name:       "oom-killed",
+						APIVersion: "v1",
+					},
+				},
+				e: corev1.Event{
+					Type: "Normal",
+					InvolvedObject: corev1.ObjectReference{
+						Kind:       "Pod",
+						Name:       "oom-killed",
+						Namespace:  "default",
+						APIVersion: "v1",
+					},
+				},
+			},
+			want: want{
+				filter: true,
+			},
+		},
 	}
 
 	for name, tc := range cases {

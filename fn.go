@@ -117,13 +117,13 @@ func shouldFilter(in *v1alpha1.Input, e corev1.Event) bool {
 	if err != nil {
 		return false
 	}
-	var em map[string]any
+	var em map[string]string
 	if err := json.Unmarshal(eb, &em); err != nil {
 		return false
 	}
 
 	for k, v := range im {
-		if em[k] != v {
+		if v != "" && em[k] != v {
 			return false
 		}
 	}
