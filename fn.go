@@ -81,7 +81,7 @@ func (f *Function) RunFunction(_ context.Context, req *fnv1.RunFunctionRequest) 
 	fmt.Println("receieved resource:")
 	fmt.Printf("%+v\n", e)
 
-	if shouldFilter(in, e) {
+	if !match(in, e) {
 		fctx := req.GetContext()
 		if len(fctx.AsMap()) == 0 {
 			// init map
@@ -103,7 +103,7 @@ func (f *Function) RunFunction(_ context.Context, req *fnv1.RunFunctionRequest) 
 	return rsp, nil
 }
 
-func shouldFilter(in *v1alpha1.Input, e corev1.Event) bool {
+func match(in *v1alpha1.Input, e corev1.Event) bool {
 	ib, err := json.Marshal(in.InvolvedObject)
 	if err != nil {
 		return false

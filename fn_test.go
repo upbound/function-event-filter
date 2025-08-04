@@ -9,14 +9,14 @@ import (
 	"github.com/crossplane/function-template-go/input/v1alpha1"
 )
 
-func TestShouldFilter(t *testing.T) {
+func TestMatch(t *testing.T) {
 
 	type args struct {
 		in *v1alpha1.Input
 		e  corev1.Event
 	}
 	type want struct {
-		filter bool
+		match bool
 	}
 
 	cases := map[string]struct {
@@ -33,7 +33,7 @@ func TestShouldFilter(t *testing.T) {
 				},
 			},
 			want: want{
-				filter: true,
+				match: true,
 			},
 		},
 		"MatchesNameOnly": {
@@ -51,7 +51,7 @@ func TestShouldFilter(t *testing.T) {
 				},
 			},
 			want: want{
-				filter: true,
+				match: true,
 			},
 		},
 		"MatchesNameAndNamespaceOnly": {
@@ -71,7 +71,7 @@ func TestShouldFilter(t *testing.T) {
 				},
 			},
 			want: want{
-				filter: true,
+				match: true,
 			},
 		},
 		"DoesntMatchNamespace": {
@@ -91,7 +91,7 @@ func TestShouldFilter(t *testing.T) {
 				},
 			},
 			want: want{
-				filter: false,
+				match: false,
 			},
 		},
 		"DoesntMatchType": {
@@ -112,7 +112,7 @@ func TestShouldFilter(t *testing.T) {
 				},
 			},
 			want: want{
-				filter: false,
+				match: false,
 			},
 		},
 		"DoesntMatchKind": {
@@ -135,7 +135,7 @@ func TestShouldFilter(t *testing.T) {
 				},
 			},
 			want: want{
-				filter: false,
+				match: false,
 			},
 		},
 		"MatchFull": {
@@ -160,7 +160,7 @@ func TestShouldFilter(t *testing.T) {
 				},
 			},
 			want: want{
-				filter: true,
+				match: true,
 			},
 		},
 		"MatchEmptyNamespace": {
@@ -184,17 +184,17 @@ func TestShouldFilter(t *testing.T) {
 				},
 			},
 			want: want{
-				filter: true,
+				match: true,
 			},
 		},
 	}
 
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			got := shouldFilter(tc.args.in, tc.args.e)
+			got := match(tc.args.in, tc.args.e)
 
-			if diff := cmp.Diff(tc.want.filter, got); diff != "" {
-				t.Errorf("\nShouldFilter(...): -want rsp, +got rsp:\n%s", diff)
+			if diff := cmp.Diff(tc.want.match, got); diff != "" {
+				t.Errorf("\nmatch(...): -want rsp, +got rsp:\n%s", diff)
 			}
 		})
 	}
