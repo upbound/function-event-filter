@@ -36,6 +36,19 @@ func TestMatch(t *testing.T) {
 				match: true,
 			},
 		},
+		"MatchesReasonOnly": {
+			args: args{
+				in: &v1alpha1.Input{
+					Type: "BackOff",
+				},
+				e: corev1.Event{
+					Type: "BackOff",
+				},
+			},
+			want: want{
+				match: true,
+			},
+		},
 		"MatchesNameOnly": {
 			args: args{
 				in: &v1alpha1.Input{
@@ -105,6 +118,28 @@ func TestMatch(t *testing.T) {
 				},
 				e: corev1.Event{
 					Type: "Warning",
+					InvolvedObject: corev1.ObjectReference{
+						Name:      "oom-killed",
+						Namespace: "default",
+					},
+				},
+			},
+			want: want{
+				match: false,
+			},
+		},
+		"DoesntMatchReason": {
+			args: args{
+				in: &v1alpha1.Input{
+					Reason: "BackOff",
+					InvolvedObject: corev1.ObjectReference{
+						Name:      "oom-killed",
+						Namespace: "default",
+					},
+				},
+				e: corev1.Event{
+					Type:   "Warning",
+					Reason: "FailedScheduling",
 					InvolvedObject: corev1.ObjectReference{
 						Name:      "oom-killed",
 						Namespace: "default",

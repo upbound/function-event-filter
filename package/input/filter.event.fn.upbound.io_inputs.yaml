@@ -90,6 +90,9 @@ spec:
             type: string
           metadata:
             type: object
+          reason:
+            description: Reason correlated to the Event. e.g. BackOff.
+            type: string
           type:
             description: Type of this event (Normal, Warning).
             type: string
