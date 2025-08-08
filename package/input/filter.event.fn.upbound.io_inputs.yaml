@@ -28,6 +28,13 @@ spec:
               may reject unrecognized values.
               More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
             type: string
+          count:
+            description: |-
+              Count the minimal number of times the event has occurred.
+              e.g. if Count: 1, then the event needs to have occurred more than 1
+              time.
+            format: int32
+            type: integer
           involvedObject:
             description: |-
               InvolvedObject specifies properties of the Object that can be used to

@@ -29,5 +29,10 @@ type Input struct {
 	// InvolvedObject specifies properties of the Object that can be used to
 	// filter incoming events.
 	// +optional
-	InvolvedObject corev1.ObjectReference `json:"involvedObject" protobuf:"bytes,2,opt,name=involvedObject"`
+	InvolvedObject corev1.ObjectReference `json:"involvedObject"`
+	// Count the minimal number of times the event has occurred.
+	// e.g. if Count: 1, then the event needs to have occurred more than 1
+	// time.
+	// +optional
+	Count int32 `json:"count"`
 }
