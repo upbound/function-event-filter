@@ -30,6 +30,13 @@ func (f *Function) RunFunction(_ context.Context, req *fnv1.RunFunctionRequest) 
 	f.log.Info("Running function", "tag", req.GetMeta().GetTag())
 
 	rsp := response.To(req, response.DefaultTTL)
+
+	if f.shouldIgnore(req) {
+		response.ConditionTrue(rsp, "FunctionSuccess", "Success").TargetCompositeAndClaim()
+		response.Normal(rsp, "received an ignored resource, skipping")
+		return rsp, nil
+	}
+
 	fctx := req.GetContext()
 	if len(fctx.AsMap()) == 0 {
 		// init map
@@ -107,6 +114,20 @@ func (f *Function) RunFunction(_ context.Context, req *fnv1.RunFunctionRequest) 
 	rsp.Context = fctx
 
 	return rsp, nil
+}
+
+// shouldIgnore returns true if the caller has communicated that the resource
+// is an ignored resource. False otherwise.
+func (f *Function) shouldIgnore(req *fnv1.RunFunctionRequest) bool {
+	fctx := req.GetContext()
+	ignored, ok := fctx.AsMap()["ops.upbound.io/ignored-resource"]
+	if ok {
+		i, ok := ignored.(bool)
+		if ok && i {
+			return true
+		}
+	}
+	return false
 }
 
 func match(in *v1alpha1.Input, e corev1.Event) bool { //nolint:gocyclo // This method is above our cyclomatic complexity level. Be wary of adding additional complexity.
