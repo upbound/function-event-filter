@@ -26,6 +26,9 @@ type Input struct {
 	// Type of this event (Normal, Warning).
 	// +optional
 	Type string `json:"type"`
+	// Reason correlated to the Event. e.g. BackOff.
+	// +optional
+	Reason string `json:"reason"`
 	// InvolvedObject specifies properties of the Object that can be used to
 	// filter incoming events.
 	// +optional

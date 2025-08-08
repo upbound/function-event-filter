@@ -132,6 +132,10 @@ func match(in *v1alpha1.Input, e corev1.Event) bool { //nolint:gocyclo // This m
 		return false
 	}
 
+	if in.Reason != "" && in.Reason != e.Reason {
+		return false
+	}
+
 	if in.Count != 0 && in.Count >= e.Count {
 		return false
 	}
