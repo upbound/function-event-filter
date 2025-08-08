@@ -42,12 +42,8 @@ func (f *Function) RunFunction(_ context.Context, req *fnv1.RunFunctionRequest) 
 		// init map
 		fctx.Fields = make(map[string]*structpb.Value)
 	}
-	_, ok := fctx.GetFields()["ops.upbound.io/ignored-resource"]
-	if !ok {
-		// If we don't yet have a value here, default to ignore. Otherwise
-		// keep whatever value was passed in.
-		fctx.Fields["ops.upbound.io/ignored-resource"] = structpb.NewBoolValue(true)
-	}
+	// Default to ignore.
+	fctx.Fields["ops.upbound.io/ignored-resource"] = structpb.NewBoolValue(true)
 	rsp.Context = fctx
 
 	in := &v1alpha1.Input{}
