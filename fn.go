@@ -103,7 +103,7 @@ func (f *Function) RunFunction(_ context.Context, req *fnv1.RunFunctionRequest) 
 	return rsp, nil
 }
 
-func match(in *v1alpha1.Input, e corev1.Event) bool {
+func match(in *v1alpha1.Input, e corev1.Event) bool { //nolint:gocyclo // This method is above our cyclomatic complexity level. Be wary of adding additional complexity.
 	ib, err := json.Marshal(in.InvolvedObject)
 	if err != nil {
 		return false
@@ -129,6 +129,10 @@ func match(in *v1alpha1.Input, e corev1.Event) bool {
 	}
 
 	if in.Type != "" && in.Type != e.Type {
+		return false
+	}
+
+	if in.Count != 0 && in.Count >= e.Count {
 		return false
 	}
 	return true

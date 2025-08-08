@@ -187,6 +187,58 @@ func TestMatch(t *testing.T) {
 				match: true,
 			},
 		},
+		"MatchCount": {
+			args: args{
+				in: &v1alpha1.Input{
+					Type: "Normal",
+					InvolvedObject: corev1.ObjectReference{
+						Kind:       "Pod",
+						Name:       "oom-killed",
+						APIVersion: "v1",
+					},
+					Count: 1,
+				},
+				e: corev1.Event{
+					Type: "Normal",
+					InvolvedObject: corev1.ObjectReference{
+						Kind:       "Pod",
+						Name:       "oom-killed",
+						Namespace:  "default",
+						APIVersion: "v1",
+					},
+					Count: 2,
+				},
+			},
+			want: want{
+				match: true,
+			},
+		},
+		"MatchNotEnoughEvents": {
+			args: args{
+				in: &v1alpha1.Input{
+					Type: "Normal",
+					InvolvedObject: corev1.ObjectReference{
+						Kind:       "Pod",
+						Name:       "oom-killed",
+						APIVersion: "v1",
+					},
+					Count: 3,
+				},
+				e: corev1.Event{
+					Type: "Normal",
+					InvolvedObject: corev1.ObjectReference{
+						Kind:       "Pod",
+						Name:       "oom-killed",
+						Namespace:  "default",
+						APIVersion: "v1",
+					},
+					Count: 1,
+				},
+			},
+			want: want{
+				match: false,
+			},
+		},
 	}
 
 	for name, tc := range cases {
