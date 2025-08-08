@@ -78,10 +78,8 @@ func (f *Function) RunFunction(_ context.Context, req *fnv1.RunFunctionRequest) 
 		return rsp, nil
 	}
 
-	fmt.Println("receieved resource:")
-	fmt.Printf("%+v\n", e)
-
 	if !match(in, e) {
+		f.log.Info("doesn't match", "event", fmt.Sprintf("%+v", e))
 		fctx := req.GetContext()
 		if len(fctx.AsMap()) == 0 {
 			// init map
@@ -100,6 +98,7 @@ func (f *Function) RunFunction(_ context.Context, req *fnv1.RunFunctionRequest) 
 	// https://github.com/kubernetes/community/blob/master/contributors/devel/sig-architecture/api-conventions.md#typical-status-properties
 	response.ConditionTrue(rsp, "FunctionSuccess", "Success").TargetCompositeAndClaim()
 	response.Normal(rsp, "passing along given event")
+	f.log.Info("matches", "event", fmt.Sprintf("%+v", e))
 	return rsp, nil
 }
 
